@@ -85,8 +85,18 @@ QSlider::handle:horizontal {{ background: white; width: 14px; margin: -6px 0; bo
 """
 
 
-def list_cameras() -> list[tuple[str, str]]:
-    """[(device path, human name)] from /sys/class/video4linux."""
+def list_cameras(max_index: int = 5) -> list[tuple[str, str]]:
+    """[(device, human name)]. Linux: /sys/class/video4linux. Elsewhere: probe indices."""
+    if not sys.platform.startswith("linux"):
+        from .sources import camera_backend
+        found = []
+        for i in range(max_index + 1):
+            cap = cv2.VideoCapture(i, camera_backend())
+            ok = cap.isOpened()
+            cap.release()
+            if ok:
+                found.append((str(i), f"Camera {i}"))
+        return found
     out = []
     base = Path("/sys/class/video4linux")
     for d in sorted(base.glob("video*"), key=lambda p: int(p.name[5:]) if p.name[5:].isdigit() else 0):
@@ -147,7 +157,7 @@ class Engine(QThread):
     def _open(self):
         kind, value = self.source_spec
         if kind == "camera":
-            return WebcamSource(value)
+            return WebcamSource(int(value) if value.isdigit() else value)
         return VideoFileSource(value)
 
     def run(self) -> None:

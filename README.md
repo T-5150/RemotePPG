@@ -33,7 +33,21 @@ video / webcam ─(frame, timestamp)─> face landmarks ─> forehead + cheek sk
 - **One pipeline.** File and webcam input go through exactly the same
   processing code. Only the frame source differs.
 
-## Install
+## Download
+
+Ready-to-run builds are on the [Releases page](https://github.com/T-5150/RemotePPG/releases):
+
+- **Linux:** `rPPG-<version>-x86_64.AppImage`. Make it executable and run it:
+  `chmod +x rPPG-*.AppImage && ./rPPG-*.AppImage`.
+- **Windows:** `rPPG-<version>-windows-x64.zip`. Unzip it and run `rppg\rppg.exe`
+  for the desktop app, or `rppg\rppg-cli.exe file video.mp4` in a terminal.
+  The app is not code-signed, so on first launch Windows SmartScreen may warn:
+  choose *More info → Run anyway*.
+
+Run without arguments, the Linux AppImage opens the desktop app. With
+arguments it works like the command line below (`file …`, `live …`).
+
+## Install from source
 
 Requires Linux (developed on Arch), Python 3.11 and [uv](https://docs.astral.sh/uv/).
 
@@ -238,7 +252,10 @@ src/rppg/
   evaluation.py  dataset loaders and metrics
   cli.py         python -m rppg file / live
 eval.py          dataset evaluation (MAE etc.)
+packaging/       PyInstaller spec, app entry point, icon, smoke test for builds
+.github/workflows/release.yml  builds Linux + Windows on a version tag, drafts a release
 scripts/
+  build_appimage.sh  local Linux AppImage build
   lock_camera.sh lock exposure / white balance with v4l2-ctl
   debug_roi.py   ROI and RGB-trace debugging on a video or webcam
 tests/           pytest suite (synthetic signals, fake camera, stub v4l2-ctl)

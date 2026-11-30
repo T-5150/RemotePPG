@@ -115,3 +115,22 @@ print("OK")
 """
     r = _run(code)
     assert r.returncode == 0 and "OK" in r.stdout, r.stderr[-800:]
+
+
+def test_list_cameras_probes_indices_off_linux(monkeypatch):
+    import cv2
+    from rppg import gui
+
+    class Cap:
+        def __init__(self, i, backend):
+            self.i = i
+
+        def isOpened(self):
+            return self.i in (0, 2)
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(gui.sys, "platform", "win32")
+    monkeypatch.setattr(cv2, "VideoCapture", Cap)
+    assert gui.list_cameras() == [("0", "Camera 0"), ("2", "Camera 2")]

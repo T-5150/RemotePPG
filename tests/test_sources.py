@@ -122,3 +122,11 @@ def test_reads_ubfc_raw_avi_without_crashing():
             "print('ok', fr[-1].timestamp)")
     r = subprocess.run([sys.executable, "-c", code, str(UBFC_SAMPLE)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, f"exit {r.returncode}: {r.stderr[-500:]}"
+
+
+@pytest.mark.parametrize("platform, attr", [("linux", "CAP_V4L2"), ("win32", "CAP_DSHOW"),
+                                             ("darwin", "CAP_AVFOUNDATION"), ("freebsd14", "CAP_ANY")])
+def test_camera_backend_per_platform(monkeypatch, platform, attr):
+    from rppg import sources
+    monkeypatch.setattr(sources.sys, "platform", platform)
+    assert sources.camera_backend() == getattr(cv2, attr)

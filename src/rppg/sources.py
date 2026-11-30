@@ -8,6 +8,7 @@ code resamples to a uniform rate.
 
 from __future__ import annotations
 
+import sys
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -93,6 +94,25 @@ class VideoFileSource(FrameSource):
         self._cap.release()
 
 
+def camera_backend() -> int:
+    """OpenCV capture backend for this platform."""
+    if sys.platform.startswith("linux"):
+        return cv2.CAP_V4L2
+    if sys.platform == "win32":
+        return cv2.CAP_DSHOW  # opens faster and honours resolution/fps requests more reliably than MSMF
+    if sys.platform == "darwin":
+        return cv2.CAP_AVFOUNDATION
+    return cv2.CAP_ANY
+
+
+def _camera_help() -> str:
+    if sys.platform.startswith("linux"):
+        return "Check `v4l2-ctl --list-devices` and that your user is in the 'video' group."
+    if sys.platform == "win32":
+        return "Check that no other app is using the camera and that camera access is allowed in Windows privacy settings."
+    return "Check that the camera is connected and not used by another app."
+
+
 class WebcamSource(FrameSource):
     """Live camera via V4L2. Each frame is stamped with a monotonic clock at the
     moment `read()` returns.
@@ -114,13 +134,12 @@ class WebcamSource(FrameSource):
         self.max_frames = max_frames
         self._clock = clock
         if capture_factory is None:
-            self._cap = cv2.VideoCapture(device, cv2.CAP_V4L2)
+            self._cap = cv2.VideoCapture(device, camera_backend())
         else:
             self._cap = capture_factory()
         if not self._cap.isOpened():
             raise RuntimeError(
-                f"Could not open camera {device!r}. Check `v4l2-ctl --list-devices` "
-                "and that your user is in the 'video' group."
+                f"Could not open camera {device!r}. {_camera_help()}"
             )
         if width:
             self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)

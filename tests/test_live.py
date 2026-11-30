@@ -145,6 +145,10 @@ def _sets(log):
     return dict(line.split("=", 1) for line in log.read_text().split()) if log.exists() else {}
 
 
+linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="v4l2 / bash script is Linux-only")
+
+
+@linux_only
 def test_lock_camera_new_uvc_names(tmp_path):
     env, log = _stub(tmp_path, NEW_UVC)
     r = subprocess.run(["bash", str(LOCK)], env=env, capture_output=True, text=True)
@@ -160,6 +164,7 @@ def test_lock_camera_new_uvc_names(tmp_path):
     assert "focus_automatic_continuous" not in s  # not supported -> not touched
 
 
+@linux_only
 def test_lock_camera_old_names_explicit_values_and_warning(tmp_path):
     env, log = _stub(tmp_path, OLD_MINIMAL)
     r = subprocess.run(["bash", str(LOCK), "--exposure", "200", "--plf", "60"], env=env,
@@ -170,6 +175,7 @@ def test_lock_camera_old_names_explicit_values_and_warning(tmp_path):
     assert "white balance lock" in r.stderr  # camera cannot lock WB -> warned
 
 
+@linux_only
 def test_lock_camera_dry_run_and_reset(tmp_path):
     env, log = _stub(tmp_path, NEW_UVC)
     r = subprocess.run(["bash", str(LOCK), "--dry-run"], env=env, capture_output=True, text=True)
@@ -179,6 +185,7 @@ def test_lock_camera_dry_run_and_reset(tmp_path):
     assert _sets(log) == {"auto_exposure": "3", "exposure_dynamic_framerate": "1", "white_balance_automatic": "1"}
 
 
+@linux_only
 def test_lock_camera_no_device(tmp_path):
     r = subprocess.run(["bash", str(LOCK), "-d", str(tmp_path / "video9")], capture_output=True, text=True)
     assert r.returncode == 1 and "no camera" in r.stderr
