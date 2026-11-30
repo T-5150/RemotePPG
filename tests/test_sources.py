@@ -1,0 +1,106 @@
+import glob
+
+import cv2
+import numpy as np
+import pytest
+
+from rppg.sources import Frame, FrameSource, VideoFileSource, WebcamSource
+
+
+def _write_video(path, n=60, fps=30.0, size=(64, 48)):
+    w, h = size
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (w, h))
+    assert vw.isOpened()
+    for i in range(n):
+        img = np.full((h, w, 3), i * 4 % 256, np.uint8)
+        vw.write(img)
+    vw.release()
+
+
+@pytest.fixture
+def video(tmp_path):
+    p = tmp_path / "clip.avi"
+    _write_video(p, n=60, fps=30.0)
+    return p
+
+
+def test_videofile_yields_frames_and_timestamps(video):
+    with VideoFileSource(video) as src:
+        assert isinstance(src, FrameSource)
+        assert src.nominal_fps == pytest.approx(30.0)
+        frames = list(src)
+    assert len(frames) == 60
+    img, t = frames[0]  # unpacks as (frame, timestamp)
+    assert img.shape == (48, 64, 3) and img.dtype == np.uint8
+    ts = np.array([f.timestamp for f in frames])
+    assert ts[0] == pytest.approx(0.0)
+    assert np.all(np.diff(ts) > 0)
+    assert np.diff(ts) == pytest.approx(np.full(59, 1 / 30), abs=1e-3)
+    assert ts[-1] == pytest.approx(59 / 30, abs=1e-3)
+
+
+def test_videofile_missing_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        VideoFileSource(tmp_path / "nope.mp4")
+
+
+class FakeCapture:
+    """Mimics cv2.VideoCapture for webcam tests without hardware."""
+
+    def __init__(self, n=5, opened=True):
+        self.n, self.i, self.opened, self.released = n, 0, opened, False
+        self.props = {}
+
+    def isOpened(self):
+        return self.opened
+
+    def set(self, prop, val):
+        self.props[prop] = val
+        return True
+
+    def get(self, prop):
+        return self.props.get(prop, 0.0)
+
+    def read(self):
+        if self.i >= self.n:
+            return False, None
+        self.i += 1
+        return True, np.zeros((4, 4, 3), np.uint8)
+
+    def release(self):
+        self.released = True
+
+
+def test_webcam_uses_real_irregular_timestamps():
+    cap = FakeCapture(n=5)
+    times = iter([100.0, 100.030, 100.071, 100.100, 100.145, 100.2])
+    src = WebcamSource(capture_factory=lambda: cap, clock=lambda: next(times))
+    with src:
+        ts = [t for _, t in src]
+    assert ts == pytest.approx([0.0, 0.030, 0.071, 0.100, 0.145])
+    assert cap.released
+    assert src.nominal_fps == pytest.approx(30.0)
+
+
+def test_webcam_max_frames():
+    src = WebcamSource(capture_factory=lambda: FakeCapture(n=100), max_frames=3)
+    assert len(list(src)) == 3
+
+
+def test_webcam_unopened_raises():
+    with pytest.raises(RuntimeError):
+        WebcamSource(capture_factory=lambda: FakeCapture(opened=False))
+
+
+@pytest.mark.skipif(not glob.glob("/dev/video*"), reason="no camera device")
+def test_real_webcam_smoke():
+    try:
+        src = WebcamSource(0, max_frames=10)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    with src:
+        frames = list(src)
+    assert frames, "camera opened but returned no frames"
+    assert isinstance(frames[0], Frame)
+    ts = [f.timestamp for f in frames]
+    assert all(b > a for a, b in zip(ts, ts[1:]))
