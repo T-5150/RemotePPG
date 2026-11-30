@@ -1,4 +1,7 @@
 import glob
+import subprocess
+import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -104,3 +107,18 @@ def test_real_webcam_smoke():
     assert isinstance(frames[0], Frame)
     ts = [f.timestamp for f in frames]
     assert all(b > a for a, b in zip(ts, ts[1:]))
+
+
+UBFC_SAMPLE = Path(__file__).resolve().parents[1] / "data" / "UBFC-rPPG" / "DATASET_2" / "subject1" / "vid.avi"
+
+
+@pytest.mark.skipif(not UBFC_SAMPLE.is_file(), reason="UBFC-rPPG not downloaded")
+def test_reads_ubfc_raw_avi_without_crashing():
+    """opencv-contrib-python 4.13+ segfaults decoding UBFC's uncompressed AVI.
+    Run in a subprocess so a crash shows up as a test failure, not a dead run."""
+    code = ("import sys; from rppg.sources import VideoFileSource\n"
+            "src = VideoFileSource(sys.argv[1]); fr = [f for _, f in zip(range(30), src)]\n"
+            "assert len(fr) == 30 and fr[0].image.shape == (480, 640, 3)\n"
+            "print('ok', fr[-1].timestamp)")
+    r = subprocess.run([sys.executable, "-c", code, str(UBFC_SAMPLE)], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, f"exit {r.returncode}: {r.stderr[-500:]}"

@@ -7,7 +7,7 @@ dependencies = [
     "matplotlib>=3.11.2",
     "mediapipe>=1.2.3",
     "numpy>=2.4.6",
-    "opencv-contrib-python>=5.1.0.95",
+    "opencv-contrib-python>=4.11,<4.13",
     "scipy>=1.17.1",
 ]
 
