@@ -68,7 +68,12 @@ def test_gui_end_to_end_with_file_and_overlay(tmp_path):
     video = tmp_path / "pulse.avi"
     _make_pulse_video(video)
     code = """
-import sys, time
+import os, sys, time
+from PySide6.QtWidgets import QMessageBox
+def _fail(parent, title, text, *a, **k):  # an error dialog would block an offscreen run forever
+    print("ERROR DIALOG:", title, text, file=sys.stderr, flush=True)
+    os._exit(3)
+QMessageBox.critical = staticmethod(_fail)
 from rppg.gui import QApplication, MainWindow
 app = QApplication([])
 win = MainWindow(); win.resize(1200, 760); win.show()

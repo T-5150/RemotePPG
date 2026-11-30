@@ -39,6 +39,9 @@ Ready-to-run builds are on the [Releases page](https://github.com/T-5150/RemoteP
 
 - **Linux:** `rPPG-<version>-x86_64.AppImage`. Make it executable and run it:
   `chmod +x rPPG-*.AppImage && ./rPPG-*.AppImage`.
+  It needs the system's OpenGL ES / EGL libraries, which every normal
+  desktop has (Mesa or the GPU driver). On a minimal install, add them, e.g.
+  `sudo apt install libegl1 libgles2` on Debian/Ubuntu.
 - **Windows:** `rPPG-<version>-windows-x64.zip`. Unzip it and run `rppg\rppg.exe`
   for the desktop app, or `rppg\rppg-cli.exe file video.mp4` in a terminal.
   The app is not code-signed, so on first launch Windows SmartScreen may warn:
