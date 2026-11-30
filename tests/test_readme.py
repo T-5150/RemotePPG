@@ -53,8 +53,14 @@ def test_documented_lock_options_exist():
                 assert f"{o})" in script or f"|{o})" in script, o
 
 
+def test_readme_images_exist():
+    for img in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", README):
+        if not img.startswith("http"):
+            assert (ROOT / img).is_file(), img
+
+
 def test_layout_section_lists_real_files():
-    for rel in ["src/rppg/sources.py", "src/rppg/roi.py", "src/rppg/signal.py", "src/rppg/hr.py",
+    for rel in ["src/rppg/gui.py", "src/rppg/magnify.py", "src/rppg/sources.py", "src/rppg/roi.py", "src/rppg/signal.py", "src/rppg/hr.py",
                 "src/rppg/pipeline.py", "src/rppg/viewer.py", "src/rppg/cli.py", "eval.py",
                 "scripts/lock_camera.sh", "scripts/debug_roi.py"]:
         assert (ROOT / rel).is_file(), rel

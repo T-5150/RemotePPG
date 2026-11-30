@@ -9,8 +9,12 @@ dependencies = [
     "mediapipe>=1.2.3",
     "numpy>=2.4.6",
     "opencv-contrib-python>=4.11,<4.13",
+    "pyside6-essentials>=6.9,<6.12",
     "scipy>=1.17.1",
 ]
+
+[project.scripts]
+rppg = "rppg.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

@@ -49,10 +49,41 @@ downloaded from Google's model storage into `models/`.
 
 For the camera lock script you also need `v4l2-ctl` (Arch: `sudo pacman -S v4l-utils`).
 
-Note: OpenCV is pinned to `>=4.11,<4.13`. Versions 4.13 and 4.14 crash when
-decoding the uncompressed AVI files of the UBFC-rPPG dataset.
+Version pins:
+- **OpenCV** is pinned to `>=4.11,<4.13`. Versions 4.13 and 4.14 crash when
+  decoding the uncompressed AVI files of the UBFC-rPPG dataset.
+- **PySide6** is pinned below 6.12. PySide6 6.12.0 corrupts the reference
+  count of `None` on some Qt calls, which aborts Python 3.11.
 
 ## Usage
+
+### Desktop app
+
+```bash
+uv run rppg gui                      # or: uv run python -m rppg gui
+uv run rppg gui path/to/video.mp4    # preselect a file
+```
+
+Pick a camera or a video file in the sidebar and press **Start**. The app shows
+the video with the skin regions, a live pulse waveform, the heart rate and a
+signal-quality hint. You can change the method and the window length while
+it runs.
+
+**Show pulse on the face** makes the heartbeat visible. Each heartbeat changes
+skin colour by well under 1%, invisible to the eye. The overlay amplifies that
+real per-pixel change about 100× (adjustable), so the face visibly flushes and
+pales with each beat. It works on a face-aligned grid using skin pixels only,
+and it suppresses cells whose changes look like motion or edge effects rather
+than pulse. It is a visualisation only and is not used for the heart-rate
+estimate. The method is inspired by Eulerian Video Magnification (Wu et al.,
+SIGGRAPH 2012).
+
+The signal-quality label is a rough guide based on the spectral SNR:
+- **good:** 5 dB or more
+- **fair:** 0–5 dB
+- **weak:** below 0 dB
+
+These thresholds are not calibrated against accuracy.
 
 ### Video file
 
@@ -200,7 +231,9 @@ src/rppg/
   signal.py      resampling, bandpass, green / CHROM / POS
   hr.py          Welch spectral peak, sliding window
   pipeline.py    analyze(): the single processing path used by file and live mode
-  viewer.py      live window: video, ROI boxes, waveform, bpm
+  viewer.py      live OpenCV window: video, ROI boxes, waveform, bpm
+  gui.py         desktop app (PySide6): source picker, pulse overlay, waveform, bpm
+  magnify.py     real-time amplification of the pulse colour change on the face
   plots.py       debug plots
   evaluation.py  dataset loaders and metrics
   cli.py         python -m rppg file / live
@@ -216,4 +249,5 @@ tests/           pytest suite (synthetic signals, fake camera, stub v4l2-ctl)
 - G. de Haan, V. Jeanne, "Robust pulse rate from chrominance-based rPPG", *IEEE Trans. Biomed. Eng.* 60(10), 2013.
 - W. Wang, A. C. den Brinker, S. Stuijk, G. de Haan, "Algorithmic principles of remote PPG", *IEEE Trans. Biomed. Eng.* 64(7), 2017.
 - S. Bobbia et al., "Unsupervised skin tissue segmentation for remote photoplethysmography", *Pattern Recognition Letters*, 2017 (UBFC-rPPG).
+- H.-Y. Wu, M. Rubinstein, E. Shih, J. Guttag, F. Durand, W. T. Freeman, "Eulerian Video Magnification for Revealing Subtle Changes in the World", *ACM Trans. Graph.* (SIGGRAPH) 31(4), 2012.
 - MediaPipe Face Landmarker: https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker

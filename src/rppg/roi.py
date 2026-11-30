@@ -83,6 +83,7 @@ class RoiResult:
     polygons: dict[str, np.ndarray] = field(default_factory=dict)
     rgb_per_roi: dict[str, np.ndarray] = field(default_factory=dict)
     rgb: np.ndarray = field(default_factory=lambda: np.full(3, np.nan))
+    landmarks: np.ndarray | None = None  # (478, 2) pixel coordinates, when a face was found
 
     def bboxes(self) -> dict[str, tuple[int, int, int, int]]:
         """{name: (x, y, w, h)} bounding boxes, for drawing."""
@@ -129,7 +130,7 @@ class FaceRoiExtractor:
             return RoiResult(face_found=False)
         polys = roi_polygons(lm)
         per_roi, combined = mean_rgb(image_bgr, polys)
-        return RoiResult(True, polys, per_roi, combined)
+        return RoiResult(True, polys, per_roi, combined, lm)
 
     def close(self) -> None:
         self._landmarker.close()

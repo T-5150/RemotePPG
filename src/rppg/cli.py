@@ -2,6 +2,7 @@
 
     python -m rppg file <video> [--method pos] [--plots] [--out DIR]
     python -m rppg live [--device 0] [--method pos] [--plots] [--video FILE]
+    python -m rppg gui [video]
 """
 
 from __future__ import annotations
@@ -166,7 +167,17 @@ def build_parser() -> argparse.ArgumentParser:
     lv.add_argument("--headless", action="store_true", help="no window (for testing)")
     lv.add_argument("--max-seconds", type=float, default=None)
     lv.set_defaults(func=cmd_live)
+
+    g = sub.add_parser("gui", help="desktop app: pick a camera or file, pulse overlay, waveform and bpm")
+    g.add_argument("video", nargs="?", help="optionally preselect a video file")
+    g.set_defaults(func=cmd_gui)
     return ap
+
+
+def cmd_gui(args) -> int:
+    from .gui import main as gui_main
+
+    return gui_main(file=args.video)
 
 
 def main(argv: list[str] | None = None) -> int:
