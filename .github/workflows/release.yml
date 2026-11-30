@@ -57,8 +57,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      - name: Face model
-        run: uv run python -c "from rppg.roi import ensure_model; print(ensure_model())"
+      - name: Face model and sample image for tests
+        run: >
+          uv run python -c "from rppg.roi import ensure_model; print(ensure_model());
+          import pathlib, urllib.request; p = pathlib.Path('data/samples/portrait.jpg');
+          p.parent.mkdir(parents=True, exist_ok=True);
+          urllib.request.urlretrieve('https://storage.googleapis.com/mediapipe-assets/portrait.jpg', p); print(p)"
 
       - name: Tests
         run: uv run pytest -q

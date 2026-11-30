@@ -187,5 +187,7 @@ def test_lock_camera_dry_run_and_reset(tmp_path):
 
 @linux_only
 def test_lock_camera_no_device(tmp_path):
-    r = subprocess.run(["bash", str(LOCK), "-d", str(tmp_path / "video9")], capture_output=True, text=True)
+    env, _ = _stub(tmp_path, NEW_UVC)  # stub v4l2-ctl, so this does not depend on v4l-utils being installed
+    env.pop("LOCK_CAMERA_SKIP_DEVCHECK")
+    r = subprocess.run(["bash", str(LOCK), "-d", str(tmp_path / "video9")], env=env, capture_output=True, text=True)
     assert r.returncode == 1 and "no camera" in r.stderr
