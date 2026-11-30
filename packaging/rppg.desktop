@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=rPPG
+GenericName=Heart rate from video
+Comment=Contactless heart-rate estimation from facial video (not a medical device)
+Exec=rppg
+Icon=rppg
+Categories=Science;
+Terminal=false

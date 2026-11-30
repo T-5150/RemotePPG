@@ -138,3 +138,14 @@ def test_extract_traces_recovers_injected_green_pulse(extractor, face_image, tmp
     assert np.corrcoef(g, pulse)[0, 1] > 0.95
     assert np.std(g) > 5 * np.std(r_)  # pulse lands in green only
     assert set(tr.rgb_per_roi) == set(ROI_LANDMARKS)
+
+
+def test_model_path_inside_packaged_app(monkeypatch, tmp_path):
+    """In a PyInstaller bundle the model is looked up next to the bundled files."""
+    import sys
+    from rppg import roi
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert roi._default_model_path() == tmp_path / "models" / "face_landmarker.task"
+    monkeypatch.delattr(sys, "frozen")
+    assert roi._default_model_path().parts[-2:] == ("models", "face_landmarker.task")

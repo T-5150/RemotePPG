@@ -6,3 +6,5 @@ models/
 data/
 out/
 *.egg-info/
+build/
+dist/

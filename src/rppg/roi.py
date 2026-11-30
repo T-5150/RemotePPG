@@ -7,6 +7,7 @@ path serves webcam and file input: it only consumes `Frame(image, timestamp)`.
 
 from __future__ import annotations
 
+import sys
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,7 +20,14 @@ MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
     "face_landmarker/float16/latest/face_landmarker.task"
 )
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "face_landmarker.task"
+def _default_model_path() -> Path:
+    """Bundled model when running as a packaged app, else <repo>/models/."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / "models" / "face_landmarker.task"
+    return Path(__file__).resolve().parents[2] / "models" / "face_landmarker.task"
+
+
+DEFAULT_MODEL_PATH = _default_model_path()
 
 # Face Mesh landmark indices (canonical 468/478 topology), ordered as polygons.
 # Forehead: band between the hairline row and the row above the eyebrows.
