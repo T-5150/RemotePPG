@@ -44,3 +44,43 @@ def plot_rgb_traces(traces: Traces, path: str | Path, title: str = "RGB traces")
     fig.savefig(path, dpi=110)
     plt.close(fig)
     return path
+
+
+def plot_pulse(analysis, path: str | Path, truth_bpm: float | None = None) -> Path:
+    """Filtered pulse waveform and sliding-window HR (takes a pipeline.Analysis)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    a = analysis
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 5.5), sharex=True)
+    ax1.plot(a.t, a.pulse, color="tab:purple", lw=0.8)
+    ax1.set_ylabel(f"pulse ({a.method})")
+    ax1.set_title(f"filtered pulse, 0.7-4 Hz, resampled to {a.fs:g} Hz")
+    ax2.plot(a.hr_t, a.hr_bpm, "o-", ms=3, color="tab:red", label="sliding-window HR")
+    ax2.axhline(a.overall.bpm, color="0.4", ls="--", lw=1, label=f"overall {a.overall.bpm:.1f} bpm")
+    if truth_bpm is not None:
+        ax2.axhline(truth_bpm, color="k", lw=1, label=f"truth {truth_bpm:.1f} bpm")
+    ax2.set_ylabel("bpm")
+    ax2.set_xlabel("time (s)")
+    ax2.legend(loc="upper right", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
+    return path
+
+
+def plot_spectrum(analysis, path: str | Path) -> Path:
+    """Welch PSD of the whole pulse signal within the HR band, peak marked."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    e = analysis.overall
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(e.freqs * 60, e.psd, color="tab:blue")
+    ax.axvline(e.bpm, color="tab:red", ls="--", label=f"peak {e.bpm:.1f} bpm, SNR {e.snr_db:.1f} dB")
+    ax.set_xlabel("frequency (bpm)")
+    ax.set_ylabel("power")
+    ax.set_title(f"Welch spectrum ({analysis.method})")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
+    return path

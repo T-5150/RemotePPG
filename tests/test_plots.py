@@ -15,3 +15,16 @@ def test_plot_rgb_traces_writes_png(tmp_path):
     p = plot_rgb_traces(tr, tmp_path / "sub" / "rgb.png")
     assert p.is_file() and p.stat().st_size > 10_000
     assert p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_plot_pulse_and_spectrum(tmp_path):
+    import sys, pathlib
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    from synth import skin_traces
+    from rppg.pipeline import analyze
+    from rppg.plots import plot_pulse, plot_spectrum
+
+    t, rgb = skin_traces(duration=20, seed=0)
+    a = analyze(t, rgb, "pos")
+    for p in (plot_pulse(a, tmp_path / "pulse.png", truth_bpm=72), plot_spectrum(a, tmp_path / "spec.png")):
+        assert p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
