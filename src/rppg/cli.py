@@ -1,6 +1,7 @@
 """Command-line interface.
 
     python -m rppg file <video> [--method pos] [--plots] [--out DIR]
+    python -m rppg live [--device 0] [--method pos] [--plots] [--video FILE]
 """
 
 from __future__ import annotations
@@ -92,6 +93,44 @@ def cmd_file(args) -> int:
     return 0
 
 
+def cmd_live(args) -> int:
+    from .sources import WebcamSource
+    from .viewer import run_live
+
+    if args.video:  # stand-in for a camera: play a file through the live path in real time
+        src: FrameSource = VideoFileSource(args.video)
+        realtime = not args.no_realtime
+    else:
+        src = WebcamSource(args.device, width=args.width, height=args.height, fps=args.cam_fps)
+        realtime = False
+    print("press q or Esc in the window to stop", file=sys.stderr)
+    last = {}
+
+    def keep(img, state):
+        last["img"], last["state"] = img, state
+
+    with src:
+        traces, proc = run_live(src, method=args.method, window_s=args.window, fs=args.fs,
+                                show=not args.headless, realtime=realtime, max_seconds=args.max_seconds,
+                                on_render=keep)
+    if traces.face_found.sum() < 2:
+        print("no face detected during the session", file=sys.stderr)
+        return 2
+    st = last.get("state")
+    if st is not None and st.bpm is not None:
+        print(f"last live HR: {st.bpm:.1f} bpm (SNR {st.snr_db:.1f} dB)")
+    a = analyze(traces.t, traces.rgb, method=args.method, fs=args.fs, window_s=args.window)
+    print(report(a, traces))
+    if args.plots:
+        out = Path(args.out) if args.out else Path("out") / "live"
+        for p in save_plots(out, traces, a, None, "live session"):
+            print(f"saved {p}")
+        if "img" in last:
+            cv2.imwrite(str(out / "last_frame.png"), last["img"])
+            print(f"saved {out / 'last_frame.png'}")
+    return 0
+
+
 def _window(v: str) -> float:
     w = float(v)
     if not MIN_WINDOW_S <= w <= MAX_WINDOW_S:
@@ -115,6 +154,18 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--save-traces", action="store_true", help="also save traces.npz and hr.csv")
     f.add_argument("-q", "--quiet", action="store_true")
     f.set_defaults(func=cmd_file)
+
+    lv = sub.add_parser("live", parents=[common], help="live webcam view with waveform and bpm")
+    lv.add_argument("--device", default=0, type=lambda v: int(v) if v.isdigit() else v,
+                    help="camera index or path, e.g. 0 or /dev/video2 (default: 0)")
+    lv.add_argument("--width", type=int, default=640)
+    lv.add_argument("--height", type=int, default=480)
+    lv.add_argument("--cam-fps", type=float, default=30)
+    lv.add_argument("--video", help="use a video file instead of a camera (played in real time)")
+    lv.add_argument("--no-realtime", action="store_true", help="with --video: process as fast as possible")
+    lv.add_argument("--headless", action="store_true", help="no window (for testing)")
+    lv.add_argument("--max-seconds", type=float, default=None)
+    lv.set_defaults(func=cmd_live)
     return ap
 
 
